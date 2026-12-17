@@ -8,9 +8,6 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 public class OrderAppUITest {
 
-    // Replace this value with your actual university student number.
-    private static final String STUDENT_ID = "REPLACE_WITH_YOUR_STUDENT_ID";
-
     @Test
     public void userCanPlaceOrderSuccessfully() {
 

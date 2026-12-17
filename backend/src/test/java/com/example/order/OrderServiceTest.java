@@ -12,9 +12,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class OrderServiceTest {
 
-    // Replace this value with your actual university student number.
-    private static final String STUDENT_ID = "REPLACE_WITH_YOUR_STUDENT_ID";
-
     @Mock
     private PaymentGateway gateway;
 

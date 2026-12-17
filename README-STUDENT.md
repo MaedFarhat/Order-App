@@ -1,76 +1,81 @@
+# Order App — Unit Testing, UI Testing, and GitHub Actions CI
 
-# Student testing implementation (JUnit + Mockito + UI Testing)
+This solution implements the two selected testing levels:
 
-This version intentionally implements **Unit Testing (JUnit 5 + Mockito)** and
-**UI Testing (Java Playwright)** only. API Testing and GitHub Actions have not
-been implemented, as requested.
+- **Unit Testing:** JUnit 5 and Mockito tests for `OrderService`.
+- **UI Testing:** Java Playwright tests for the order form.
+- **Continuous Integration:** GitHub Actions runs the unit tests and UI tests automatically on pushes and pull requests targeting `main` or `master`.
 
-## Before running
+API Testing is not included.
 
-- Install JDK 25 and Maven.
-- Replace `REPLACE_WITH_YOUR_STUDENT_ID` in:
-  - `backend/src/test/java/com/example/order/OrderServiceTest.java`
-  - `e2e/src/test/java/ui/OrderAppUITest.java`
+## Requirements
 
-## 1. Run Unit Tests
+- JDK 25
+- Maven
+- Git and a GitHub account
 
-Open a terminal in `backend/`:
+The project team members and their university IDs are listed in `REPORT-STUDENT.md`. The student-ID placeholder for the second student should be completed when that ID is available. Student IDs are not needed inside the test source code.
 
-```bash
-mvn clean test
-```
+## Run Unit Tests
 
-The tests use a Mockito mock for `PaymentGateway`; they do not perform real
-payments and do not require the web application to be running.
-
-## 2. Start the application for UI tests
-
-In a separate terminal, from `backend/`:
+From the project root:
 
 ```bash
-mvn spring-boot:run
+mvn -B -f backend/pom.xml clean test
 ```
 
-Keep this terminal running. The application is available at:
+These tests mock `PaymentGateway`; they do not perform real payments and do not require the application to be running.
 
-`http://localhost:8080`
+## Run UI Tests Locally
 
-## 3. Install the Playwright Chromium browser
-
-Open a new terminal in `e2e/`:
+1. Start the backend in a terminal:
 
 ```bash
-mvn -q -DskipTests dependency:resolve
-mvn -q exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+mvn -B -f backend/pom.xml spring-boot:run
 ```
 
-If the second command is not supported by your Maven setup, use the Playwright
-CLI installation instructions from the official Java documentation.
-
-## 4. Run UI Tests
-
-With the backend still running, open a terminal in `e2e/`:
+2. In another terminal, install Chromium for Playwright:
 
 ```bash
-mvn clean test
+mvn -q -f e2e/pom.xml exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
 ```
 
-The two UI tests are:
-1. Valid order: the result contains `PAID` and total `108`.
-2. Invalid quantity (zero): the page displays the rejection message.
+3. Run the UI tests:
 
-## Implemented business-rule corrections
+```bash
+mvn -B -f e2e/pom.xml clean test
+```
 
-The original project contained two defects:
-- Quantity zero was accepted because the condition used `quantity < 0`.
-  It now uses `quantity <= 0`.
-- The discount was applied at subtotal exactly 100 because the condition used
-  `subtotal >= 100`. It now uses `subtotal > 100`.
+The backend must remain running at `http://localhost:8080` while the UI tests execute.
 
-The tests should be run against the corrected code.
+## GitHub Actions
 
-## Scope
+The workflow is located at `.github/workflows/ci.yml`.
 
-No GitHub Actions workflow was created. The original Node/TypeScript Playwright
-starter files are retained, but the UI tests for this solution are Java
-Playwright tests, matching the instructor's supplied Java Playwright example.
+It runs automatically for:
+
+- Pushes to `main` or `master`.
+- Pull requests targeting `main` or `master`.
+- Manual runs using the GitHub Actions **Run workflow** option.
+
+The workflow sets up Java 25 and Maven caching, runs the backend unit tests, packages and starts the Spring Boot application, waits for the home page to respond, installs Playwright Chromium with its Linux dependencies, and runs the Java Playwright UI tests. If a workflow step fails, the backend log is uploaded as an artifact when available.
+
+## Business-Rule Defects Fixed
+
+- Quantity zero was accepted because the original condition used `quantity < 0`; it now rejects zero using `quantity <= 0`.
+- A discount was incorrectly applied when the subtotal was exactly 100 because the original condition used `subtotal >= 100`; it now applies only when `subtotal > 100`.
+
+## Test Coverage
+
+### Unit Tests
+
+The `OrderServiceTest` class covers successful checkout, declined payment, missing/blank customer ID, zero and negative quantity, zero and negative unit price, and the discount boundary at 100 and just above 100. Mockito `verify()` checks the charged amount, and `verifyNoInteractions()` confirms the gateway is not called for invalid input.
+
+### UI Tests
+
+The `OrderAppUITest` class contains exactly two UI tests:
+
+1. A valid order displays `PAID` and the expected total of `108`.
+2. A zero quantity displays the validation error message.
+
+The UI tests use accessible Playwright locators and do not use fixed timeout waits.
